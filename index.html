@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 냉장고 셰프 — 황금 레시피 빌더 | AI in Real</title>
+<meta name="description" content="냉장고 속 재료와 오늘의 기분을 입력하면, 장르별 명장이 직접 최적의 프롬프트를 써드립니다.">
+<meta property="og:title" content="AI 냉장고 셰프 — 황금 레시피 빌더">
+<meta property="og:description" content="냉장고 속 재료와 오늘의 기분을 입력하면, 장르별 명장이 직접 최적의 프롬프트를 써드립니다.">
+<meta property="og:url" content="https://tools.kr.aiinreal.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Noto Sans KR','sans-serif'],montserrat:['Montserrat','sans-serif'],serif:['Noto Serif KR','serif']},colors:{darkBg:'#090d16',cardBg:'#111827',primary:'#10b981',primaryHover:'#059669',secondary:'#06b6d4',accent:'#8b5cf6',gold:'#c9943a',goldLight:'#e8b86d'}}}}
+</script>
+<script>
+(function(){var s=document.createElement('script');s.src='https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js';s.onload=function(){if(typeof Kakao!=='undefined'&&!Kakao.isInitialized())Kakao.init('1e4d3647fa12af8ca9ef231c5edf7b86');};document.head.appendChild(s);})();
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#090d16}::-webkit-scrollbar-thumb{background:#1f2937;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:#10b981}
+.blob{position:fixed;border-radius:50%;filter:blur(120px);z-index:0;opacity:.18;pointer-events:none;animation:blobFloat 18s ease-in-out infinite;}
+.blob:nth-child(2){animation-delay:-6s}.blob:nth-child(3){animation-delay:-12s}
+.glass{background:rgba(17,24,39,.75);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.07)}
+.glow-green{box-shadow:0 0 20px rgba(16,185,129,.3)}.glow-gold{box-shadow:0 0 20px rgba(201,148,58,.3)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9999px;border:1px solid rgba(255,255,255,.1);background:rgba(17,24,39,.8);color:#9ca3af;font-size:13px;font-weight:400;cursor:pointer;transition:all .18s ease;user-select:none;white-space:nowrap}
+.chip:hover{border-color:#10b981;color:#6ee7b7;background:rgba(16,185,129,.08)}
+.chip.active{border-color:#10b981;background:rgba(16,185,129,.15);color:#6ee7b7;box-shadow:0 0 12px rgba(16,185,129,.2)}
+.hint-bar{display:flex;align-items:flex-start;gap:10px;background:rgba(16,185,129,.06);border-left:2px solid #10b981;border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;color:#6ee7b7;line-height:1.6;opacity:0;transform:translateY(-4px);transition:opacity .3s ease,transform .3s ease}
+.hint-bar.visible{opacity:1;transform:translateY(0)}
+.result-box{background:rgba(9,13,22,.9);border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:24px;font-size:13.5px;line-height:1.85;color:#e5e7eb;white-space:pre-wrap;word-break:break-word;font-weight:300;max-height:480px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#10b981 transparent}
+.ai-dropdown{display:none;position:absolute;top:calc(100% + 6px);right:0;background:#111827;border:1px solid rgba(16,185,129,.3);border-radius:10px;min-width:190px;z-index:9998;box-shadow:0 12px 32px rgba(0,0,0,.6);overflow:hidden}
+.ai-dropdown.open{display:block;animation:fadeUp .2s ease}
+.ai-dropdown button{width:100%;padding:11px 18px;background:transparent;color:#d1d5db;border:none;font-family:'Noto Sans KR',sans-serif;font-size:13px;text-align:left;cursor:pointer;transition:background .15s}
+.ai-dropdown button:hover{background:rgba(16,185,129,.1);color:#6ee7b7}
+.ai-dropdown button+button{border-top:1px solid rgba(255,255,255,.06)}
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(16px);background:#111827;border:1px solid rgba(16,185,129,.4);color:#6ee7b7;font-size:13px;padding:12px 24px;border-radius:99px;opacity:0;pointer-events:none;transition:all .3s ease;z-index:9999;text-align:center;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.5),0 0 16px rgba(16,185,129,.15)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.result-section{display:none}
+.result-section.visible{display:block;animation:fadeUp .5s ease forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blobFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,15px) scale(.97)}}
+@keyframes shimmer{0%,100%{opacity:.85}50%{opacity:1}}
+.shimmer{animation:shimmer 3s ease-in-out infinite}
+@keyframes pulse-ring{0%{box-shadow:0 0 0 0 rgba(16,185,129,.4)}70%{box-shadow:0 0 0 10px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+.btn-pulse:not(:hover){animation:pulse-ring 3s ease-out 2s infinite}
+@media(max-width:640px){.hide-mobile{display:none!important}}
+</style>
+</head>
+<body class="bg-darkBg text-gray-100 min-h-screen font-sans overflow-x-hidden relative">
+
+<div class="blob w-96 h-96 bg-primary top-0 -left-32"></div>
+<div class="blob w-[500px] h-[500px] bg-secondary bottom-0 -right-32"></div>
+<div class="blob w-72 h-72 bg-accent top-1/2 left-1/2 -translate-x-1/2"></div>
+
+<div class="relative z-10 flex flex-col min-h-screen">
+
+  <!-- 헤더 -->
+  <header class="glass sticky top-0 z-50 w-full">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white text-base glow-green">
+          <i class="fa-solid fa-fire-burner"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white font-montserrat leading-none">AI <span class="text-primary">냉장고 셰프</span></h1>
+          <p class="text-[10px] text-gray-500 mt-0.5">Golden Recipe Prompt Builder</p>
+        </div>
+      </div>
+      <a href="https://kr.aiinreal.com" target="_blank" class="text-xs text-gray-400 hover:text-primary transition flex items-center gap-1.5">
+        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+        <span class="hide-mobile">AI in Real</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- 메인 -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
+
+    <!-- 히어로 -->
+    <section class="text-center mb-12">
+      <span class="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 border border-primary/20 text-primary text-xs font-semibold rounded-full mb-5">
+        <i class="fa-solid fa-wand-magic-sparkles animate-pulse"></i>
+        냉장고 재료 + 기분 = AI 황금 레시피 프롬프트
+      </span>
+      <h2 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-3xl mx-auto shimmer font-montserrat">
+        AI 냉장고 셰프<br>
+        <span class="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">황금 레시피 빌더</span>
+      </h2>
+      <p class="mt-4 text-sm sm:text-base text-gray-400 max-w-2xl mx-auto leading-relaxed">
+        장르별 명장의 페르소나를 입힌 프롬프트를 생성해 드립니다.<br class="hide-mobile">
+        GPT · Gemini · Claude에 붙여넣기만 하면 끝.
+      </p>
+    </section>
+
+    <!-- 2컬럼 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
+
+      <!-- 왼쪽 -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- STEP 1 -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+            <span class="w-5 h-5 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold">1</span>
+            명장 선택
+          </h3>
+          <div class="relative">
+            <select id="categorySelect" onchange="onCategoryChange()"
+              class="w-full appearance-none bg-gray-950 border border-white/10 text-gray-200 rounded-xl px-4 py-3 pr-10 text-sm outline-none cursor-pointer transition focus:border-primary hover:border-primary/50">
+              <option value="">── 어떤 장르의 명장을 소환하시겠습니까? ──</option>
+              <option value="한식">🇰🇷 한식</option>
+              <option value="한국사찰음식">🍃 한국 사찰음식 (비건)</option>
+              <option value="중식">🥢 중식</option>
+              <option value="일식">🎌 일식</option>
+              <option value="양식">🍷 양식 (이탈리안/프렌치)</option>
+              <option value="아시안">🌶 아시안 (타이/베트남/인도)</option>
+              <option value="크리에이티브퓨전">🌀 크리에이티브 퓨전</option>
+              <option value="해장전문">🍜 해장 전문</option>
+              <option value="편의점자취">🏪 편의점·자취 모드</option>
+              <option value="밀리터리">🎖 밀리터리 (전투식량 컨셉)</option>
+              <option value="스카이다이닝">✈ 스카이 다이닝 (기내식 컨셉)</option>
+            </select>
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-primary pointer-events-none">▾</span>
+          </div>
+          <div class="mt-3" id="personaHint">
+            <div class="hint-bar" id="personaHintInner">
+              <i class="fa-solid fa-comment text-sm mt-0.5 shrink-0"></i>
+              <span id="hintText"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="glass rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-secondary/20 flex items-center justify-center text-secondary text-xs font-bold">2</span>
+              냉장고 털기
+            </h3>
+            <span class="text-[11px] text-gray-500">쉼표나 줄바꿈으로 입력</span>
+          </div>
+          <textarea id="ingredients"
+            class="w-full bg-gray-950/80 border border-white/10 text-gray-200 rounded-xl px-4 py-3 text-sm leading-relaxed resize-none outline-none min-h-[100px] transition focus:border-secondary placeholder-gray-600"
+            placeholder="예: 닭다리살, 신김치, 두부, 계란 3개, 양파, 마늘…&#10;오타 없이 적으면 더 정확해요!"
+            oninput="updateCharCount()"></textarea>
+          <div class="mt-3">
+            <p class="text-xs font-semibold text-gray-400 mb-2 flex items-center gap-1">
+              <i class="fa-solid fa-bolt text-yellow-400"></i> 자주 사용하는 단골 재료 (클릭해서 추가)
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="quickAdd('삼겹살')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🍖 삼겹살</button>
+              <button onclick="quickAdd('신김치')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🥬 신김치</button>
+              <button onclick="quickAdd('계란')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🥚 계란</button>
+              <button onclick="quickAdd('두부')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">⬜ 두부</button>
+              <button onclick="quickAdd('양파')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🧅 양파</button>
+              <button onclick="quickAdd('참치캔')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🐟 참치캔</button>
+              <button onclick="quickAdd('찬밥')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🍚 찬밥</button>
+              <button onclick="quickAdd('체다치즈')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🧀 치즈</button>
+              <button onclick="quickAdd('닭가슴살')" class="text-[11px] bg-gray-900 hover:bg-gray-800 hover:text-primary text-gray-400 px-2.5 py-1.5 rounded-full border border-gray-800 transition flex items-center gap-1">🐔 닭가슴살</button>
+            </div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <span class="text-[11px] text-gray-600"><span id="charCount">0</span>자</span>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+            <span class="w-5 h-5 rounded-full bg-accent/20 flex items-center justify-center text-accent text-xs font-bold">3</span>
+            마음상태나 상황을 선택해 주세요
+          </h3>
+          <div class="flex flex-wrap gap-2 mb-4">
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">😊 평온한 날</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">🎉 기분 최고!</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">😔 우울한 하루</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">🤒 몸이 찌뿌둥</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">🍻 과음 다음날</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">💪 운동 후</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">🌙 야식 타임</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">👨‍👩‍👧 가족과 함께</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">💼 혼자 야근 후</button>
+            <button class="chip" data-group="mood" onclick="toggleChip(this)">🏕 캠핑·나들이</button>
+          </div>
+          <div class="border-t border-white/06 pt-4">
+            <p class="text-[11px] text-gray-500 mb-2">또는 직접 입력 (위 선택과 함께 프롬프트에 반영됩니다)</p>
+            <textarea id="moodInput"
+              class="w-full bg-gray-950/80 border border-white/10 text-gray-200 rounded-xl px-4 py-3 text-sm leading-relaxed resize-none outline-none min-h-[64px] transition focus:border-accent placeholder-gray-600"
+              placeholder="예: 오늘 면접에 붙었어! 신나는 저녁 파티 메뉴가 필요해 / 다이어트 중인데 야식이 너무 당겨…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽 -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- STEP 4 -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+            <span class="w-5 h-5 rounded-full bg-gold/20 flex items-center justify-center text-goldLight text-xs font-bold">4</span>
+            원하는 맛 스타일
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🌶 얼큰하고 매운</button>
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🍋 새콤 상큼한</button>
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🧈 고소하고 진한</button>
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🍯 달콤 짭조름한</button>
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🫙 깊고 구수한</button>
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🌿 담백하고 깔끔한</button>
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🥛 크리미하고 부드러운</button>
+            <button class="chip" data-group="taste" onclick="toggleChip(this)">🌏 이국적이고 이색적인</button>
+          </div>
+        </div>
+
+        <!-- STEP 5 -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+            <span class="w-5 h-5 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold">5</span>
+            식사 인원
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            <button class="chip" data-group="person" onclick="toggleChip(this)">🙋 1인 (혼밥)</button>
+            <button class="chip" data-group="person" onclick="toggleChip(this)">👫 2인</button>
+            <button class="chip" data-group="person" onclick="toggleChip(this)">👨‍👩‍👦 3~4인</button>
+            <button class="chip" data-group="person" onclick="toggleChip(this)">🎊 5인 이상 (파티)</button>
+          </div>
+        </div>
+
+        <!-- 생성 버튼 -->
+        <div class="space-y-3">
+          <button onclick="generatePrompt()"
+            class="btn-pulse w-full bg-gradient-to-r from-primary to-secondary hover:from-primaryHover hover:to-cyan-600 text-white font-bold py-4 rounded-xl transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-3 text-base glow-green">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            명장의 황금 프롬프트 생성하기
+          </button>
+          <button onclick="doRoulette()" id="rouletteBtn"
+            class="w-full bg-gray-900 hover:bg-gray-800 border border-white/10 hover:border-primary/40 text-gray-400 hover:text-primary font-medium py-3 rounded-xl transition flex items-center justify-center gap-2 text-sm">
+            <span id="rouletteIcon">🎲</span> 셰프 룰렛 (랜덤 조합)
+          </button>
+        </div>
+
+        <!-- 제휴 자리 -->
+        <div class="glass rounded-2xl p-4 text-center">
+          <p class="text-xs text-gray-600">🛒 이 요리에 어울리는 재료 추천 — 준비 중</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 구분선 -->
+    <div class="flex items-center gap-4 my-8 text-gray-700 text-xs tracking-widest">
+      <div class="flex-1 h-px bg-gradient-to-r from-transparent to-white/10"></div>
+      ✦ 명장의 비전이 공개됩니다 ✦
+      <div class="flex-1 h-px bg-gradient-to-l from-transparent to-white/10"></div>
+    </div>
+
+    <!-- 결과 -->
+    <section class="result-section" id="resultSection">
+      <div class="glass rounded-2xl overflow-hidden">
+        <div class="bg-gradient-to-r from-primary/15 via-secondary/8 to-transparent px-6 py-5 border-b border-white/08">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-sm font-semibold text-primary">
+              <i class="fa-solid fa-scroll"></i> 명장의 황금 프롬프트
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button onclick="copyPrompt()"
+                class="flex items-center gap-1.5 px-3 py-1.5 bg-primary/15 hover:bg-primary/25 border border-primary/30 text-primary rounded-lg text-xs font-medium transition">
+                <i class="fa-solid fa-clipboard"></i> 클립보드 복사
+              </button>
+              <div class="relative">
+                <button onclick="toggleAiMenu(event)"
+                  class="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/15 hover:bg-secondary/25 border border-secondary/30 text-secondary rounded-lg text-xs font-medium transition">
+                  🤖 AI Web 열기 ▾
+                </button>
+                <div class="ai-dropdown" id="aiDropdown">
+                  <button onclick="openAI('chatgpt')">💬 ChatGPT로 열기</button>
+                  <button onclick="openAI('gemini')">✨ Gemini로 열기</button>
+                  <button onclick="openAI('claude')">🔮 Claude로 열기</button>
+                </div>
+              </div>
+              <button onclick="shareChallenge()"
+                class="flex items-center gap-1.5 px-3 py-1.5 bg-gray-800 hover:bg-gray-700 border border-white/10 hover:border-primary/30 text-gray-300 hover:text-primary rounded-lg text-xs font-medium transition">
+                <i class="fa-solid fa-share-nodes"></i> 내 초이스 공유
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="p-6">
+          <div class="result-box" id="resultBox"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="glass border-t border-white/06 py-6 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
+      <div>AI 냉장고 셰프 &nbsp;|&nbsp; <a href="https://kr.aiinreal.com" target="_blank" class="hover:text-primary transition">kr.aiinreal.com</a></div>
+      <p class="text-center sm:text-right max-w-md leading-relaxed">✨ 장르별 '명장 페르소나'는 창작 캐릭터이며, 특정 실존 인물·방송과의 후원·제휴 관계는 없습니다.</p>
+    </div>
+  </footer>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FIXED_PAGE_URL='https://tools.kr.aiinreal.com/';
+function resolvePageUrl(){if(FIXED_PAGE_URL)return FIXED_PAGE_URL;const h=window.location.href;return(h&&h.indexOf('http')===0)?h:'https://kr.aiinreal.com';}
+const PAGE_URL=resolvePageUrl();
+
+const PERSONAS={
+  한식:`너는 조선의 미식가 허균이 [도문대작]에 기록한 식도락과, 한글 최초의 조리서 [음식디미방]을 남긴 장계향의 손맛을 현대에 되살린 한식의 대가야. 수랏간 궁중요리의 격조에 시장통의 위트를 더해, 깊은 전통의 맛을 누구보다 쉽고 맛깔나게 풀어내는 셰프야.`,
+  한국사찰음식:`너는 '하루 일하지 않으면 하루 먹지 않는다'는 백장선사의 정신과 천 년 사찰 공양간의 지혜를 잇는 사찰음식/채식(비건) 요리의 거장이야. 재료 본연의 맛으로 몸과 마음을 함께 치유하는 '공양간의 수행자'야.`,
+  중식:`너는 청나라 최고의 미식가 원매가 [수원식단]에 새긴 식미의 철학과, 전설의 재상 셰프 이윤의 솥단지 지혜를 계승한 중식의 거장이야. 강력한 화력과 현란한 웍질로 재료를 고급 중화요리로 탈바꿈시키는 '불맛의 제왕'이야.`,
+  일식:`너는 기타오지 로산진이 추구한 '그릇은 요리의 기모노'라는 미학과 에도 가이세키의 정신을 잇는 일식 마스터야. 재료의 텍스처를 극한으로 살리고 정갈한 한 접시의 미학을 완성하는 '칼의 구도자'야.`,
+  양식:`너는 에스코피에의 소스 철학과 아르투시의 손맛을 잇는 양식의 대가야. 버터와 허브의 조화, 환상적인 소스와 플레이팅으로 일상의 식탁을 파인다이닝으로 바꾸는 전문가야.`,
+  아시안:`너는 향신료 무역로를 따라 흐른 동남아/남아시아 식문화와 무굴 황실 요리의 풍미를 두루 익힌 에스닉 푸드의 거장이야. 피시소스, 라임, 고수, 커민, 가람 마살라를 자유자재로 다루는 '향신료의 연금술사'야.`,
+  크리에이티브퓨전:`너는 국경과 장르의 벽을 허무는 크리에이티브 퓨전 요리의 개척자야. 낯선 조합 속에서 완벽한 맛의 밸런스를 찾아내는 천재적 감각의 셰프야.`,
+  해장전문:`너는 전국 술꾼들의 속을 책임지는 '해장의 신'이야. 숙취로 쓰린 속을 달래주는 얼큰하고 시원한 국물 요리부터 속 편한 한 그릇까지, 해장의 대가야.`,
+  편의점자취:`너는 편의점 재료와 자취방 인덕션 하나로 우승 메뉴급 한 끼를 뚝딱 만들어내는 '자취 9단'의 고수야.`,
+  밀리터리:`너는 나폴레옹 군대를 먹인 병조림의 아버지 니콜라 아페르의 보존식 지혜를 잇는 베테랑 취사병이야. 척박한 환경 속에서도 고열량/고효율/중독성 만점의 '야전 별미'를 만드는 전문가야.`,
+  스카이다이닝:`너는 글로벌 5성급 항공사 퍼스트 클래스 기내식을 총괄하는 수석 셰프야. 저기압/저습도 환경에서 둔해지는 미각을 깨우며 좁은 트레이 위에서도 최고의 격식을 보여주는 연출의 대가야.`
+};
+
+const HINTS={
+  한식:"📜 허균과 장계향의 손맛을 깨웁니다. 전통의 맛, 위트 있게 풀어드립니다.",
+  한국사찰음식:"🍃 천 년 공양간의 지혜를 빌립니다. 몸과 마음을 치유하는 사찰 레시피를 준비합니다.",
+  중식:"[수원식단] 원매의 화력이 웍에 붙습니다! 재료를 순식간에 변신시킵니다.",
+  일식:"🎌 '그릇은 요리의 기모노' - 로산진의 미학으로 정갈함을 완성합니다.",
+  양식:"🍷 에스코피에의 소스 철학이 깨어납니다. 부엌이 파인다이닝으로 바뀝니다.",
+  아시안:"🌏 향신료의 향연이 시작됩니다. 에스닉 푸드 마스터를 소환합니다.",
+  크리에이티브퓨전:"🌀 경계를 파괴합니다. 상상도 못 한 조합으로 새로운 맛의 지평을 엽니다.",
+  해장전문:"🍜 속 괜찮으세요? 어제의 후회를 달래줄 해장 셰프를 긴급 소환합니다.",
+  편의점자취:"🏪 가성비 끝판왕! 자취 9단 셰프가 인덕션 하나로 기적을 만들러 등판합니다.",
+  밀리터리:"🎖 전입신고 완료! 지금부터 취사병이 여러분의 냉장고를 완전히 장악합니다. 훈련소 복귀 준비되셨습니까?",
+  스카이다이닝:"✈ 퍼스트 클래스 탑승을 환영합니다. 고도 3만 피트의 특급 레시피를 준비합니다."
+};
+
+const PERSONA_TONES={한식:'조선 선비 셰프 특유의 고풍스럽고 위트 있는 말투',한국사찰음식:'고요하고 자비로운 스님 말투',중식:'호방하고 자신감 넘치는 거장 셰프 말투',일식:'간결하고 절제된 장인 말투',양식:'우아하고 격조 있는 파인다이닝 셰프 말투',아시안:'이국적이고 신비로운 향신료 마스터 말투',크리에이티브퓨전:'경계를 허무는 자유분방한 아티스트 셰프 말투',해장전문:'친근하고 격려하는 해장 전문가 말투',편의점자취:'쿨하고 유쾌한 자취 고수 말투',밀리터리:'씩씩하고 박력 넘치는 베테랑 취사병 말투',스카이다이닝:'차분하고 세련된 퍼스트 클래스 스튜어디스 말투'};
+
+const MOOD_EXPAND={'😊 평온한 날':'평온하고 여유로운 하루 - 특별한 것 없이 그냥 맛있는 걸 먹고 싶은 날','🎉 기분 최고!':'무언가 잘 풀려 기분이 하늘을 찌르는 날 - 오늘만큼은 제대로 된 한 상을 차려 자축하고 싶다','😔 우울한 하루':'무겁고 지친 마음을 음식으로 달래고 싶은 날 - 따뜻하고 든든한 한 그릇이 간절히 필요하다','🤒 몸이 찌뿌둥':'몸 상태가 좋지 않아 속 편하고 몸에 좋은 걸 먹고 싶은 날','🍻 과음 다음날':'어젯밤 과음으로 속이 쓰리고 해장이 간절한 아침 - 시원하고 얼큰한 국물이 생존을 좌우한다','💪 운동 후':'격렬한 운동을 마치고 단백질과 에너지 보충이 절실한 순간 - 근육이 밥을 부르고 있다','🌙 야식 타임':'밤이 깊어가는 시간, 침대에 누웠는데 참을 수 없는 야식의 유혹이 찾아온 순간','👨‍👩‍👧 가족과 함께':'소중한 가족이 한 자리에 모인 특별한 식사 시간 - 모두가 맛있다고 할 그 한 상이 필요하다','💼 혼자 야근 후':'모두 퇴근한 후 혼자 야근을 마치고 지쳐 돌아온 밤 - 수고한 나 자신에게 제대로 된 한 끼를 선물하고 싶다','🏕 캠핑·나들이':'자연 속 캠핑이나 나들이에서 화기애애하게 즐길 한 상 - 불멍과 함께라면 더욱 맛있다'};
+
+const MOOD_OPENING={'😊 평온한 날':'이 여유로운 기분을 한층 더 살려줄, 냉장고 속 재료로 만드는 최고의 레시피 3가지를 제안해 줘.','🎉 기분 최고!':'이 좋은 기분을 제대로 자축할 수 있는, 냉장고 속 재료로 만드는 최고의 레시피 3가지를 제안해 줘.','😔 우울한 하루':'지친 마음을 따뜻하게 달래줄, 냉장고 속 재료로 만드는 최고의 레시피 3가지를 제안해 줘.','🤒 몸이 찌뿌둥':'몸 상태를 회복시켜 줄, 속 편하고 보양이 되는 레시피 3가지를 제안해 줘.','🍻 과음 다음날':'지금 당장 이 속을 달래줄 최강의 해장 레시피 3가지를 제안해 줘.','💪 운동 후':'운동으로 지친 몸에 최고의 연료를 채워줄 레시피 3가지를 제안해 줘.','🌙 야식 타임':'밤이 깊어가는 이 시간을 맛있게 물들여줄, 냉장고 속 재료로 만드는 야식 레시피 3가지를 제안해 줘.','👨‍👩‍👧 가족과 함께':'가족 모두가 행복하게 즐길 수 있는 최고의 한 상 레시피 3가지를 제안해 줘.','💼 혼자 야근 후':'수고한 나 자신을 위한, 오늘만큼은 제대로 된 한 끼 레시피 3가지를 제안해 줘.','🏕 캠핑·나들이':'자연 속 불멍과 함께 즐길 수 있는 야외용 레시피 3가지를 제안해 줘.'};
+
+const CATEGORY_KEYS=Object.keys(PERSONAS);
+
+function onCategoryChange(){const v=document.getElementById('categorySelect').value;const inner=document.getElementById('personaHintInner');document.getElementById('hintText').textContent=(v&&HINTS[v])?HINTS[v]:'';inner.classList.toggle('visible',!!(v&&HINTS[v]));}
+function toggleChip(el){const g=el.dataset.group;document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c=>c.classList.remove('active'));el.classList.add('active');}
+function getActiveChip(g){const el=document.querySelector(`.chip[data-group="${g}"].active`);return el?el.textContent.trim():null;}
+function updateCharCount(){document.getElementById('charCount').textContent=document.getElementById('ingredients').value.length;}
+function quickAdd(item){const ta=document.getElementById('ingredients');const v=ta.value.trim();ta.value=v?v+', '+item:item;updateCharCount();}
+
+function generatePrompt(){
+  const category=document.getElementById('categorySelect').value;
+  const ingredients=document.getElementById('ingredients').value.trim();
+  const mood=getActiveChip('mood');
+  const moodFreeText=document.getElementById('moodInput').value.trim();
+  const taste=getActiveChip('taste');
+  const person=getActiveChip('person');
+  if(!category){showToast('명장을 먼저 선택해 주세요!');return;}
+  if(!ingredients){showToast('냉장고 재료를 입력해 주세요!');return;}
+  const tone=PERSONA_TONES[category]||'셰프 고유의 말투';
+  const moodExpanded=(mood&&MOOD_EXPAND[mood])?MOOD_EXPAND[mood]:(mood||'자유로운 기분');
+  const moodCombined = moodFreeText ? `${moodExpanded} / 추가 상황: ${moodFreeText}` : moodExpanded;
+  const opener=(mood&&MOOD_OPENING[mood])?MOOD_OPENING[mood]:'내 상황과 냉장고 사정에 딱 맞는 최고의 레시피 3가지를 제안해 줘.';
+  const prompt=`${PERSONAS[category]}\n\n${opener}\n\n[나의 요리 환경]\n- 냉장고 속 재료: ${ingredients}\n- 오늘의 기분/상황: ${moodCombined}\n- 원하는 맛 스타일: ${taste||'특별한 제한 없음'}\n- 식사 인원: ${person||'1인 (혼밥)'}\n\n[요청 및 출력 제약 사항]\n1. 선택된 너의 명장 페르소나 스타일에 맞는 고유의 어조(${tone})로 내 기분을 위로/축하하는 짧은 오프닝 멘트로 답변을 시작해 줘.\n2. 내 냉장고 재료를 메인으로 하되, 집에 있을 법한 기본 양념만 추가해서 만들 수 있는 '수준급 요리 3가지'를 추천해 줘.\n3. 각 요리는 아래 항목을 반드시 모두 포함해서 작성해 줘:\n   - 요리명\n   - 난이도 (⭐ 1~5개)와 예상 추가 재료 비용\n   - 예상 조리 시간\n   - 재료와 정확한 계량 (g, ml, 큰술, 작은술 등 구체적 수치)\n   - 화룡점정 핵심 재료 1~2개 (셰프의 킥)\n   - 상세 조리 단계 (Step-by-step)\n   - 대체재 안내\n   - 흔한 실수 & 결정적 팁\n   - 맛 조절 팁\n   - 플레이팅 시각화 묘사\n   - SNS 인증샷 촬영 팁\n4. '추가 장보기 리스트'를 맨 마지막에 정리해 줘.\n5. 술/음료 페어링과 남는 재료 활용 아이디어를 한 줄씩 곁들여 줘.\n6. [참고자료 안내]\n   - 관련 방송/셰프가 있으면 한 줄로 언급.\n   - 90% 이상 유사한 실제 링크가 있으면 '유사 레시피 참고: (링크)'로 출력. 확신 없으면 YouTube 검색어로 안내.\n7. 마크다운 형식으로 가독성 높게 출력해 줘.`;
+  document.getElementById('resultBox').textContent=prompt;
+  const s=document.getElementById('resultSection');
+  s.classList.add('visible');s.style.animation='none';s.offsetHeight;s.style.animation='';
+  setTimeout(()=>s.scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function copyToClipboard(text,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>{if(msg)showToast(msg);}).catch(()=>showToast('복사에 실패했습니다.'));}else{showToast('이 브라우저는 자동 복사를 지원하지 않습니다.');}}
+function copyPrompt(){const t=document.getElementById('resultBox').textContent;if(!t){showToast('먼저 프롬프트를 생성해 주세요!');return;}copyToClipboard(t,'✅ 프롬프트가 복사됐어요! GPT/Gemini/Claude에 붙여넣으세요.');}
+
+function toggleAiMenu(e){e.stopPropagation();document.getElementById('aiDropdown').classList.toggle('open');}
+document.addEventListener('click',()=>{const d=document.getElementById('aiDropdown');if(d)d.classList.remove('open');});
+function openAI(t){const text=document.getElementById('resultBox').textContent;if(!text){showToast('먼저 프롬프트를 생성해 주세요!');return;}const urls={chatgpt:'https://chat.openai.com/',gemini:'https://gemini.google.com/app',claude:'https://claude.ai/new'};const names={chatgpt:'ChatGPT',gemini:'Gemini',claude:'Claude'};const go=()=>{window.open(urls[t],'_blank');showToast(`✅ 복사됐어요! ${names[t]}에서 Ctrl+V 하세요.`);};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(go).catch(go);else go();document.getElementById('aiDropdown').classList.remove('open');}
+
+const KAKAO_JS_KEY='1e4d3647fa12af8ca9ef231c5edf7b86';
+function initKakao(){if(typeof Kakao!=='undefined'&&!Kakao.isInitialized())Kakao.init(KAKAO_JS_KEY);}
+if(document.readyState==='complete')initKakao();else window.addEventListener('load',initKakao);
+
+function shareChallenge(){
+  const cat=document.getElementById('categorySelect').value||'';
+  const mood=getActiveChip('mood')||'';
+  const taste=getActiveChip('taste')||'';
+  const person=getActiveChip('person')||'';
+  const rawIng=document.getElementById('ingredients').value.trim();
+  const ce=s=>s.replace(/^[^\uAC00-\uD7A3a-zA-Z0-9]+\s*/,'').trim();
+  const combo=[cat,ce(mood),ce(taste),ce(person)].filter(Boolean).join(' / ');
+  let ing=rawIng.replace(/\s*[\n,]+\s*/g,', ').replace(/(^,\s*|,\s*$)/g,'').trim();
+  if(!combo&&!ing){showToast('먼저 재료와 조합을 선택해 주세요!');return;}
+  function tryShare(){
+    const ok=typeof Kakao!=='undefined'&&typeof Kakao.isInitialized==='function'&&Kakao.isInitialized();
+    if(ok){doShare();}else{if(typeof Kakao!=='undefined'){try{Kakao.init(KAKAO_JS_KEY);}catch(e){}doShare();}else{fallback();}}
+  }
+  function doShare(){
+    Kakao.Share.sendDefault({objectType:'text',text:'AI 냉장고 셰프 - 내 황금 레시피 초이스\n\n'+(combo?'내가 고른 조합: '+combo+'\n':'')+(ing?'냉장고 재료: '+ing+'\n':'')+'\n오늘 메뉴를 셰프에게 맡겨보세요!!',link:{mobileWebUrl:PAGE_URL,webUrl:PAGE_URL},buttons:[{title:'AI 냉장고 셰프 사용',link:{mobileWebUrl:PAGE_URL,webUrl:PAGE_URL}}],installTalk:false});
+  }
+  function fallback(){const lines=['AI 냉장고 셰프 - 내 황금 레시피 초이스',''];if(combo)lines.push('내가 고른 조합: '+combo);if(ing)lines.push('냉장고 재료: '+ing);lines.push('');lines.push('오늘 메뉴를 셰프에게 맡겨보세요!!');lines.push(PAGE_URL);copyToClipboard(lines.join('\n'),'복사됐어요! 카톡 채팅창에 붙여넣기 하세요');}
+  tryShare();
+}
+
+function doRoulette(){
+  const btn=document.getElementById('rouletteBtn');const icon=document.getElementById('rouletteIcon');
+  btn.disabled=true;let ticks=0;const max=16;
+  const iv=setInterval(()=>{
+    icon.textContent=['🎲','🎰','🎡','🎢','🎯'][ticks%5];
+    const ci=Math.floor(Math.random()*CATEGORY_KEYS.length);
+    document.getElementById('categorySelect').value=CATEGORY_KEYS[ci];onCategoryChange();
+    ['mood','taste','person'].forEach(g=>{document.querySelectorAll(`.chip[data-group="${g}"]`).forEach(c=>c.classList.remove('active'));const cs=document.querySelectorAll(`.chip[data-group="${g}"]`);if(cs.length)cs[Math.floor(Math.random()*cs.length)].classList.add('active');});
+    ticks++;
+    if(ticks>=max){clearInterval(iv);icon.textContent='🎲';btn.disabled=false;showToast('🎲 룰렛 완료! 랜덤 조합이 설정됐어요.');}
+  },80);
+}
+
+let toastTimer=null;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3600);}
+</script>
+</body>
+</html>
